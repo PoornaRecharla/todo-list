@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-Do List</title>
+<style>
+:root{--bg:#f4f4f1;--card:#fff;--text:#1d1d1b;--muted:#75756f;--line:#e4e4de;--accent:#2f6f5e}
+@media(prefers-color-scheme:dark){:root{--bg:#161615;--card:#212120;--text:#eeeeea;--muted:#999992;--line:#363633;--accent:#6fc2a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif;padding:40px 16px}
+main{max-width:480px;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+h1{margin:0 0 16px;font-size:24px}
+form{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit}
+button{font:inherit;cursor:pointer;background:none;border:0;color:var(--muted)}
+form button{background:var(--accent);color:var(--card);border-radius:8px;padding:0 18px}
+ul{list-style:none;padding:0;margin:16px 0}
+li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+li input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+li label{flex:1;min-width:0;overflow-wrap:anywhere}
+li.done label{text-decoration:line-through;color:var(--muted)}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--muted)}
+footer button{padding:2px 6px}
+[aria-pressed=true]{color:var(--accent);text-decoration:underline}
+</style>
+</head>
+<body>
+<main>
+<h1>To-Do List</h1>
+<form id="form"><input type="text" id="new" placeholder="Add a task" aria-label="New task" autocomplete="off"><button>Add</button></form>
+<ul id="list"></ul>
+<footer>
+<span id="count"></span>
+<span id="filters"><button data-f="all">All</button><button data-f="active">Active</button><button data-f="done">Done</button></span>
+<button id="clear">Clear done</button>
+</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let tasks=[],filter='all';
+try{tasks=JSON.parse(localStorage.getItem('todos'))||[]}catch(e){}
+function save(){try{localStorage.setItem('todos',JSON.stringify(tasks))}catch(e){}render()}
+function render(){
+  $('list').replaceChildren(...tasks.filter(t=>filter==='all'||(filter==='done')===t.done).map(t=>{
+    const li=document.createElement('li'),box=document.createElement('input'),label=document.createElement('label'),del=document.createElement('button');
+    li.className=t.done?'done':'';
+    box.type='checkbox';box.checked=t.done;box.id='t'+t.id;
+    box.onchange=()=>{t.done=box.checked;save()};
+    label.htmlFor=box.id;label.textContent=t.text;
+    del.textContent='✕';del.setAttribute('aria-label','Delete '+t.text);
+    del.onclick=()=>{tasks=tasks.filter(x=>x!==t);save()};
+    li.append(box,label,del);return li;
+  }));
+  const n=tasks.filter(t=>!t.done).length;
+  $('count').textContent=n+(n===1?' task left':' tasks left');
+  for(const b of $('filters').children)b.setAttribute('aria-pressed',b.dataset.f===filter);
+}
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const text=$('new').value.trim();
+  if(!text)return;
+  tasks.push({id:Date.now(),text,done:false});
+  $('new').value='';save();
+};
+$('filters').onclick=e=>{if(e.target.dataset.f){filter=e.target.dataset.f;render()}};
+$('clear').onclick=()=>{tasks=tasks.filter(t=>!t.done);save()};
+render();
+</script>
+</body>
+</html>
